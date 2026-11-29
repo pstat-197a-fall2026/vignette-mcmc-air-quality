@@ -402,7 +402,7 @@ e_{ij} \sim \mathcal{N}(0, \sigma^2), \qquad \alpha_j \sim \mathcal{N}(\mu_\alph
 </section>
 <section id="diagnostics-1" class="level3" data-number="4.2.3">
 <h3 data-number="4.2.3" class="anchored" data-anchor-id="diagnostics-1"><span class="header-section-number">4.2.3</span> Diagnostics</h3>
-<p>Trace plots show how each of the four brms chains moves across iterations for each parameter. Here, the chains overlap well for the weather slopes (<code>b_TEMP_z</code>, <code>b_DEWP_z</code>, <code>b_WSPM_z</code>) and <code>sigma</code>, while <code>b_Intercept</code> and <code>sd_station_Intercept</code> swing more widely across the three stations.</p>
+<p>Trace plots show how each of the four brms chains moves across iterations for each parameter. Here, the chains overlap well for the weather slopes (<code>b_TEMP_z</code>, <code>b_DEWP_z</code>, <code>b_WSPM_z</code>), <code>sigma</code>, and <code>b_Intercept</code>. The hierarchical parameter <code>sd_station_Intercept</code> seems to have poorer mixing, with the chains lower towards the x-axis and strictly at or above 0. However, this is because standard deviation cannot be negative, and we set prior as the exponential distribution, constraining the standard deviation to be non-negative. Additionally, our model fit showed strong summary statistics, so the behavior shown is not worrying.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="figures/cmdstan_hmc/trace_plots.png" class="img-fluid figure-img" style="width:75.0%" alt="Trace plots for hierarchical model estimates."></p>
