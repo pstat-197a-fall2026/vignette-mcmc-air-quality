@@ -37,6 +37,8 @@ Hamiltonian Monte Carlo (HMC) is a type of MCMC method that uses the gradient of
 
 A random walk MCMC method suggests a new value near the current one without knowing which direction is more probable. Some drawbacks are that it wanders slowly, rejecting many suggestions. HMC fixes this by using the slope of the log posterior at that point (gradient). This slope tells the sampler which direction leads to a higher probability, so the suggestions are accepted more often.
 
+In this vignette, we used two different approaches when using the Beijing Multi-Site Air Quality Data from UCI. The first approach was hand-coded HMC in R with pooled and fixed-effects OLS baselines. The second approach was a Bayesian hierarchical HMC model with "brms". Throughout, we follow the same Monte Carlo and MCMC Workflow.
+
 # Monte Carlo & MCMC Workflow
 
 1.  Define the quantity to estimate:

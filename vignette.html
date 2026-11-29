@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.7.32">
+<meta name="generator" content="quarto-1.8.25">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -63,14 +63,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="vignette_files/libs/clipboard/clipboard.min.js"></script>
 <script src="vignette_files/libs/quarto-html/quarto.js" type="module"></script>
 <script src="vignette_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="vignette_files/libs/quarto-html/axe/axe-check.js" type="module"></script>
 <script src="vignette_files/libs/quarto-html/popper.min.js"></script>
 <script src="vignette_files/libs/quarto-html/tippy.umd.min.js"></script>
 <script src="vignette_files/libs/quarto-html/anchor.min.js"></script>
 <link href="vignette_files/libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="vignette_files/libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="vignette_files/libs/quarto-html/quarto-syntax-highlighting-7b89279ff1a6dce999919e0e67d4d9ec.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="vignette_files/libs/bootstrap/bootstrap.min.js"></script>
 <link href="vignette_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="vignette_files/libs/bootstrap/bootstrap-8a894fcc3cb5e37eb5bf30def131be2f.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="vignette_files/libs/bootstrap/bootstrap-4d7f0bce1131f3e5f9547cd857cfbfc8.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
   <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
@@ -86,7 +87,7 @@ const typesetMath = (el) => {
     var macros = [];
     for (var i = 0; i < mathElements.length; i++) {
       var texText = mathElements[i].firstChild;
-      if (mathElements[i].tagName == "SPAN") {
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
         window.katex.render(texText.data, mathElements[i], {
           displayMode: mathElements[i].classList.contains('display'),
           throwOnError: false,
@@ -183,6 +184,7 @@ window.Quarto = {
 </ul>
 <p>Hamiltonian Monte Carlo (HMC) is a type of MCMC method that uses the gradient of the log posterior to make better, longer jumps through the parameter space instead of randomly walking around like simpler MCMC methods. How HMC works is that it simulates a physical trajectory using Hamiltonian dynamics, then accepts or rejects that suggestion just like other MCMC methods.</p>
 <p>A random walk MCMC method suggests a new value near the current one without knowing which direction is more probable. Some drawbacks are that it wanders slowly, rejecting many suggestions. HMC fixes this by using the slope of the log posterior at that point (gradient). This slope tells the sampler which direction leads to a higher probability, so the suggestions are accepted more often.</p>
+<p>In this vignette, we used two different approaches when using the Beijing Multi-Site Air Quality Data from UCI. The first approach was hand-coded HMC in R with pooled and fixed-effects OLS baselines. The second approach was a Bayesian hierarchical HMC model with “brms”. Throughout, we follow the same Monte Carlo and MCMC Workflow.</p>
 </section>
 <section id="monte-carlo-mcmc-workflow" class="level1" data-number="2">
 <h1 data-number="2"><span class="header-section-number">2</span> Monte Carlo &amp; MCMC Workflow</h1>
@@ -284,7 +286,7 @@ e_{ij} \sim \mathcal{N}(0, \sigma^2), \qquad \alpha_j \sim \mathcal{N}(\mu_\alph
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>hmc_step <span class="ot">&lt;-</span> <span class="cf">function</span>(th, eps, L, m_inv) {</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>hmc_step <span class="ot">&lt;-</span> <span class="cf">function</span>(th, eps, L, m_inv) {</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  p0 <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(D, <span class="dv">0</span>, <span class="fu">sqrt</span>(<span class="dv">1</span> <span class="sc">/</span> m_inv))                     <span class="co"># 1. random momentum</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  th_new <span class="ot">&lt;-</span> th</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  p <span class="ot">&lt;-</span> p0 <span class="sc">+</span> eps <span class="sc">/</span> <span class="dv">2</span> <span class="sc">*</span> <span class="fu">grad_log_post</span>(th_new)              <span class="co"># 2. leapfrog</span></span>
@@ -297,7 +299,7 @@ e_{ij} \sim \mathcal{N}(0, \sigma^2), \qquad \alpha_j \sim \mathcal{N}(\mu_\alph
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>  H1 <span class="ot">&lt;-</span> <span class="sc">-</span><span class="fu">log_post</span>(th_new) <span class="sc">+</span> <span class="fu">sum</span>(m_inv <span class="sc">*</span> p<span class="sc">^</span><span class="dv">2</span>)  <span class="sc">/</span> <span class="dv">2</span></span>
 <span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">is.finite</span>(H1) <span class="sc">&amp;&amp;</span> <span class="fu">log</span>(<span class="fu">runif</span>(<span class="dv">1</span>)) <span class="sc">&lt;</span> H0 <span class="sc">-</span> H1)          <span class="co"># 4. Metropolis accept</span></span>
 <span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">list</span>(<span class="at">th =</span> th_new, <span class="at">acc =</span> <span class="cn">TRUE</span>) <span class="cf">else</span> <span class="fu">list</span>(<span class="at">th =</span> th, <span class="at">acc =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 </section>
@@ -346,8 +348,8 @@ e_{ij} \sim \mathcal{N}(0, \sigma^2), \qquad \alpha_j \sim \mathcal{N}(\mu_\alph
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># we recommend running this in a fresh R session or restarting your current session</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">"cmdstanr"</span>, <span class="at">repos =</span> <span class="fu">c</span>(<span class="st">'https://stan-dev.r-universe.dev'</span>, <span class="fu">getOption</span>(<span class="st">"repos"</span>)))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># we recommend running this in a fresh R session or restarting your current session</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">"cmdstanr"</span>, <span class="at">repos =</span> <span class="fu">c</span>(<span class="st">'https://stan-dev.r-universe.dev'</span>, <span class="fu">getOption</span>(<span class="st">"repos"</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 <p>If you don’t already have CmdStan installed then, in addition to installing the R package, it is also necessary to install CmdStan using CmdStanR’s <code>install_cmdstan()</code> function. A suitable C++ toolchain is also required. Instructions are provided in the <a href="https://mc-stan.org/cmdstanr/articles/cmdstanr.html">Getting started with CmdStanR</a> vignette.</p>
@@ -369,7 +371,7 @@ e_{ij} \sim \mathcal{N}(0, \sigma^2), \qquad \alpha_j \sim \mathcal{N}(\mu_\alph
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>hmc_model <span class="ot">&lt;-</span> <span class="fu">brm</span>(</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>hmc_model <span class="ot">&lt;-</span> <span class="fu">brm</span>(</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">formula =</span> model_formula,</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> imp,</span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">family =</span> <span class="fu">gaussian</span>(),</span>
@@ -381,7 +383,7 @@ e_{ij} \sim \mathcal{N}(0, \sigma^2), \qquad \alpha_j \sim \mathcal{N}(\mu_\alph
 <span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">cores =</span> <span class="dv">4</span>,</span>
 <span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">seed =</span> <span class="dv">123</span>,</span>
 <span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">control =</span> <span class="fu">list</span>(<span class="at">adapt_delta =</span> <span class="fl">0.95</span>)</span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 </section>
@@ -484,13 +486,14 @@ e_{ij} \sim \mathcal{N}(0, \sigma^2), \qquad \alpha_j \sim \mathcal{N}(\mu_\alph
       e.clearSelection();
     }
     const getTextToCopy = function(trigger) {
-        const codeEl = trigger.previousElementSibling.cloneNode(true);
-        for (const childEl of codeEl.children) {
-          if (isCodeAnnotation(childEl)) {
-            childEl.remove();
-          }
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
         }
-        return codeEl.innerText;
+      }
+      return codeEl.innerText;
     }
     const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
       text: getTextToCopy
