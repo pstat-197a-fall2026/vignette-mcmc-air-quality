@@ -5,11 +5,11 @@ date: today
 format:
   html:
     theme: cosmo
-    toc: false
+    toc: true
     code-fold: true
     number-sections: true
   pdf:
-    toc: false
+    toc: true
     number-sections: true
     fig-pos: "H"      
     geometry: margin=1in
@@ -141,6 +141,15 @@ The estimates are largely the same for the different models used.
 The baseline average was highest for Tiantan, then Wanshouxigong, then Wanliu.
 
 ## Approach B: Hierarchical HMC with `brms`
+
+In this approach, we use bayesian packages provided by [CmDStanR](https://mc-stan.org/cmdstanr/index.html). The following packages `brms`, `bayesplot`, and `posterior` can be installed using `install.packages()`. To install `cmdstanr`, you can use this code provided from the website:
+
+```{r, eval=FALSE}
+# we recommend running this in a fresh R session or restarting your current session
+install.packages("cmdstanr", repos = c('https://stan-dev.r-universe.dev', getOption("repos")))
+```
+
+If you don’t already have CmdStan installed then, in addition to installing the R package, it is also necessary to install CmdStan using CmdStanR’s `install_cmdstan()` function. A suitable C++ toolchain is also required. Instructions are provided in the [Getting started with CmdStanR](https://mc-stan.org/cmdstanr/articles/cmdstanr.html) vignette.
 
 We combined the three hourly station datasets, imputed missing pollutant and weather values (`PM2.5`, `TEMP`, `DEWP`, and `WSPM`) at the hourly level using mice (pmm with m = 1), and averaged the completed data into daily station records.
 
