@@ -184,15 +184,15 @@ Repeating this process across four independent chains produces posterior samples
 
 Trace plots show how each of the four HMC chains moves across iterations for each parameter. Here, the four chains overlap well for the station intercepts, weather slopes, and sigma, while tau has taller spikes across iterations.
 
-![](figures/hmc_traceplots.png)
+![Trace plots for hierarchical model parameters.](figures/hmc_traceplots.png){fig-align="center"}
 
 ### Results
 
-![](figures/coef_comparison.png)
+![Regression coefficient comparison among the three models.](figures/coef_comparison.png){fig-align="center"}
 
 The estimates are largely the same for the different models used.
 
-![](figures/station_baselines.png)
+![Baseline posterior distributions of the three station's transformed PM2.5 concentrations.](figures/station_baselines.png){fig-align="center"}
 
 The baseline average was highest for Tiantan, then Wanshouxigong, then Wanliu.
 
@@ -238,11 +238,31 @@ hmc_model <- brm(
 
 Trace plots show how each of the four brms chains moves across iterations for each parameter. Here, the chains overlap well for the weather slopes (`b_TEMP_z`, `b_DEWP_z`, `b_WSPM_z`) and `sigma`, while `b_Intercept` and `sd_station_Intercept` swing more widely across the three stations.
 
-![](figures/cmdstan_hmc/trace_plots.png)
+![Trace plots for hierarchical model parameters.](figures/cmdstan_hmc/trace_plots.png){
+  fig-align="center" 
+  fig-alt="Trace plots for hierarchical model estimates." 
+  width=75%
+}
 
 ### Results
 
-![](figures/cmdstan_hmc/regression_coefficients.png) ![](figures/cmdstan_hmc/station_baselines.png) ![](figures/cmdstan_hmc/posterior_predictive.png)
+![Posterior distributions of the regression coefficients.](figures/cmdstan_hmc/regression_coefficients.png){
+  fig-align="center"
+  fig-alt="Posterior distributions of the regression coefficients."
+  width=75%
+}
+
+![Baseline posterior distributions of the three station's transformed PM2.5 concentrations.](figures/cmdstan_hmc/station_baselines.png){
+  fig-align="center" 
+  fig-alt="Baseline posterior distributions of the three station's transformed PM2.5 concentrations." 
+  width=75%
+}
+
+![Posterior predictive check of transformed population PM2.5. Overlay comparison of observed vs 200 simulated datasets](figures/cmdstan_hmc/posterior_predictive.png){
+  fig-align="center" 
+  fig-alt="Posterior predictive check of transformed population PM2.5. Overlay comparison of observed vs 200 simulated datasets." 
+  width=75%
+}
 
 The `brms` model captures clear negative effects of temperature and wind speed, a positive effect of dew point, higher baseline pollution at Tiantan and Wanshouxigong than at Wanliu, and a close match between replicated (`y_rep`) and observed (`y`) distributions overall.
 

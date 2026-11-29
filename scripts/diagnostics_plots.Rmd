@@ -15,7 +15,10 @@ library(cmdstanr)
 library(mice)
 library(posterior)
 library(bayesplot)
+```
 
+Setup and data initialization
+```{r}
 # Helper function to save plots
 save_plot <- function(plot, filename, width = 9, height = 6) {
   ggsave(
@@ -28,7 +31,23 @@ save_plot <- function(plot, filename, width = 9, height = 6) {
 }
 
 hmc_model <- read_rds('../data/models/hmc_model.rds')
+
+imp <- read_csv('../data/imputed_data.csv') |> 
+  mutate(station = as.factor(station))
+
+# Standardize variables in the imputed dataset
+# This is so our priors are easier to specify for demonstration purposes
+# We log1p-transform PM2.5 reduce right-skewness
+
+imp <- imp |>
+    mutate(
+      PM25_z = as.numeric(scale(log1p(PM2.5))),
+      TEMP_z = as.numeric(scale(TEMP)),
+      DEWP_z = as.numeric(scale(DEWP)),
+      WSPM_z = as.numeric(scale(WSPM))
+    )
 ```
+
 
 ### Convergence diagnostics
 
@@ -138,7 +157,7 @@ p_acf <- mcmc_acf(
   )
 )
 
-save_plot(p_acf, "04_autocorrelation.png")
+save_plot(p_acf, "autocorrelation.png")
 ```
 
 ### Posterior Distribution Plots
@@ -268,12 +287,7 @@ p_ppc <- ppc_dens_overlay(
   ) +
   theme_minimal()
 
-save_plot(
-  p_ppc,
-  "posterior_predictive.png",
-  width = 10,
-  height = 7
-)
+save_plot(p_ppc, "posterior_predictive.png")
 ```
 
 PPC by station
