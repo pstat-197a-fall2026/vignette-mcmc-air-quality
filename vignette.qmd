@@ -47,13 +47,148 @@ From code:
 
 # Application to Beijing Multi-Site Air Quality Data (UCI)
 
--   describe data and variables used
+For both approaches, we used Beijing Multi-Site Air Quality Data from UCI. The first approach was **hand-coded** **HMC in R with pooled and fixed-effects OLS baselines** and the second approach was **Bayesian hierarchical HMC model with** `brms`**.**
 
--   explain Pooled OLS/Fixed Effects OLS (make own section?)
+## Approach A: Hand-Coded HMC and OLS Baselines
 
--   explain hmc_step (one HMC interation) and run_hmc
+First, we aggregated three PRSA station files from the UCI Beijing air quality dataset into daily records, keeping days with at least 18 hours and positive PM2.5, taking `log(PM2.5)`, and standardizing wind speed, rain, and pressure (`WSPM_z`, `RAIN_z`, `PRES_z`).
 
--   add results tables/figures and compare OLS with HMC
+### OLS Baselines
+
+Before running Hamiltonian Monte Carlo, we fit two ordinary least squares baseline models on `log_pm25` using `WSPM_z`, `RAIN_z`, and `PRES_z`:
+
+**Pooled OLS (`ols_pooled`):** Uses a single shared intercept across all observations, ignoring baseline pollution differences between monitoring stations.
+
+$$
+\log \text{PM}_{2.5, ij} = \alpha + b_1\,\text{WSPM\_z}_{ij} + b_2\,\text{RAIN\_z}_{ij} + b_3\,\text{PRES\_z}_{ij} + e_{ij}
+$$
+
+**Station-dummy ("fixed effects") OLS (`ols_fe`):** Fits separate station intercepts without sharing information across stations, estimating each station baseline purely from its own days.
+
+$$
+\log \text{PM}_{2.5, ij} = \alpha_j + b_1\,\text{WSPM\_z}_{ij} + b_2\,\text{RAIN\_z}_{ij} + b_3\,\text{PRES\_z}_{ij} + e_{ij}
+$$
+
+### Hierarchical Model and HMC Setup
+
+We then fit a hierarchical model where station intercepts ($\alpha_j$) are drawn from a shared population distribution, alongside slopes for wind speed (WSPM_z), rain (RAIN_z), and air pressure (PRES_z):
+
+$$
+\log \text{PM}_{2.5, ij} = \alpha_j + b_1\,\text{WSPM\_z}_{ij} + b_2\,\text{RAIN\_z}_{ij} + b_3\,\text{PRES\_z}_{ij} + e_{ij}
+$$
+
+$$
+e_{ij} \sim \mathcal{N}(0, \sigma^2), \qquad \alpha_j \sim \mathcal{N}(\mu_\alpha, \tau^2)
+$$
+
+with priors $\mu_\alpha \sim \mathcal{N}(0, 10^2)$, $b_k \sim \mathcal{N}(0, 1)$, and $\tau, \sigma \sim \text{Half-Normal}(0, 1)$.
+
+In order to run our code, we needed the **log-posterior** (to evaluate energy before and after the leapfrog steps for the Metropolis correction) and its **gradient** (to update momentum during the leapfrog steps). Before running a single iteration, we also set up:
+
+-   **Log-scale parameters:** Positive standard deviations ($\tau, \sigma$) are sampled on the log scale so HMC can move freely over $(-\infty, \infty)$.
+
+-   **Parameter vector length (`D`):** Total count of unknown model parameters stored in the parameter vector `th`, setting how many momentum values are drawn at the start of each step.
+
+### One HMC Iteration
+
+Here is one HMC iteration, which draws random momentum, runs `L` leapfrog steps using leapfrog step size `eps` and diagonal inverse mass `m_inv`, computes energy before and after (`H0` and `H1`), and applies a Metropolis accept/reject step:
+
+```{r eval=FALSE}
+hmc_step <- function(th, eps, L, m_inv) {
+  p0 <- rnorm(D, 0, sqrt(1 / m_inv))                     # 1. random momentum
+  th_new <- th
+  p <- p0 + eps / 2 * grad_log_post(th_new)              # 2. leapfrog
+  for (l in 1:L) {
+    th_new <- th_new + eps * m_inv * p
+    if (l < L) p <- p + eps * grad_log_post(th_new)
+  }
+  p <- p + eps / 2 * grad_log_post(th_new)
+  H0 <- -log_post(th)     + sum(m_inv * p0^2) / 2        # 3. energy before/after
+  H1 <- -log_post(th_new) + sum(m_inv * p^2)  / 2
+  if (is.finite(H1) && log(runif(1)) < H0 - H1)          # 4. Metropolis accept
+    list(th = th_new, acc = TRUE) else list(th = th, acc = FALSE)
+}
+```
+
+### Full sampler with warm-up
+
+A single chain runs in two stages, the warm up stage and sampling stage:
+
+1.  **Initialize:** Start at an initial parameter guess (`th`), a small step size (`eps`), and unit parameter scales (`m_inv`).
+
+2.  **Warm-up sweep (discarded):** For each warm-up iteration, run `hmc_step`, update `th`, move `eps` up or down based on acceptance, and at the midpoint update `m_inv` from recent warm-up draws while resetting `eps`. Discard these warm-up draws.
+
+3.  **Sampling sweep (kept):** After warm-up, run `n_samp` iterations using `m_inv` and a slightly jittered `eps`, recording each resulting parameter vector in `draws`.
+
+4.  **Back-transform:** Convert `log_tau` and `log_sigma` back to `tau` and `sigma` using `exp(...)`.
+
+Repeating this process across four independent chains produces posterior samples for all model parameters.
+
+### Diagnostics
+
+Trace plots show how each of the four HMC chains moves across iterations for each parameter. Here, the four chains overlap well for the station intercepts, weather slopes, and sigma, while tau has taller spikes across iterations.
+
+![](figures/hmc_traceplots.png)
+
+### Results
+
+![](figures/coef_comparison.png)
+
+The estimates are largely the same for the different models used.
+
+![](figures/station_baselines.png)
+
+The baseline average was highest for Tiantan, then Wanshouxigong, then Wanliu.
+
+## Approach B: Hierarchical HMC with `brms`
+
+We combined the three hourly station datasets, imputed missing pollutant and weather values (`PM2.5`, `TEMP`, `DEWP`, and `WSPM`) at the hourly level using mice (pmm with m = 1), and averaged the completed data into daily station records.
+
+### Hierarchical Model and HMC Setup
+
+This hierarchical Gaussian model estimates standardized log-transformed $\text{PM}_{2.5}$ as a function of standardized daily temperature, dew point, and wind speed while allowing baseline pollution levels to vary across monitoring stations.
+
+$$
+\log \text{PM}_{2.5, ij} = \alpha_j + b_1\,\text{TEMP\_z}_{ij} + b_2\,\text{DEWP\_z}_{ij} + b_3\,\text{WSPM\_z}_{ij} + e_{ij}
+$$
+
+$$
+e_{ij} \sim \mathcal{N}(0, \sigma^2), \qquad \alpha_j \sim \mathcal{N}(\mu_\alpha, \tau^2)
+$$
+
+with priors $\mu_\alpha \sim \mathcal{N}(0, 1)$, $b_k \sim \mathcal{N}(0, 1)$, and $\tau, \sigma \sim \text{Exponential}(1)$.
+
+### Application with `brms`
+
+Rather than writing the HMC sampler and gradient math by hand, `brms` translates the model into Stan and runs HMC/NUTS automatically through `cmdstanr`. The model estimates how daily temperature, dew point, and wind speed relate to daily $\text{PM}_{2.5}$ with station-specific baseline intercepts and `Normal(0, 1)` / `Exponential(1)` priors. In the example below, it runs four independent Markov chains in parallel, executes 2,000 iterations per chain while discarding the first 1,000 warm-up iterations, and sets a target acceptance probability of 0.95.
+
+```{r eval=FALSE}
+hmc_model <- brm(
+  formula = model_formula,
+  data = imp,
+  family = gaussian(),
+  prior = model_priors,
+  backend = "cmdstanr",
+  chains = 4,
+  iter = 2000,
+  warmup = 1000,
+  cores = 4,
+  seed = 123,
+  control = list(adapt_delta = 0.95)
+)
+```
+
+### Diagnostics
+
+Trace plots show how each of the four brms chains moves across iterations for each parameter. Here, the chains overlap well for the weather slopes (`b_TEMP_z`, `b_DEWP_z`, `b_WSPM_z`) and `sigma`, while `b_Intercept` and `sd_station_Intercept` swing more widely across the three stations.
+
+![](figures/cmdstan_hmc/trace_plots.png)
+
+### Results
+
+![](figures/cmdstan_hmc/regression_coefficients.png) ![](figures/cmdstan_hmc/station_baselines.png) ![](figures/cmdstan_hmc/posterior_predictive.png)
+
+The `brms` model captures clear negative effects of temperature and wind speed, a positive effect of dew point, higher baseline pollution at Tiantan and Wanshouxigong than at Wanliu, and a close match between replicated (`y_rep`) and observed (`y`) distributions overall.
 
 # Conclusion
 
