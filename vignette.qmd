@@ -198,7 +198,7 @@ The baseline average was highest for Tiantan, then Wanshouxigong, then Wanliu.
 
 ## Approach B: Hierarchical HMC with `brms`
 
-In this approach, we use bayesian packages provided by [CmDStanR](https://mc-stan.org/cmdstanr/index.html). The following packages `brms`, `bayesplot`, and `posterior` can be installed using `install.packages()`. To install `cmdstanr`, you can use this code provided from the website:
+In this approach, we use bayesian packages provided by [CmdStanR](https://mc-stan.org/cmdstanr/index.html). The following packages `brms`, `bayesplot`, and `posterior` can be installed using `install.packages()`. To install `cmdstanr`, you can use this code provided from the website:
 
 ```{r, eval=FALSE}
 # we recommend running this in a fresh R session or restarting your current session
