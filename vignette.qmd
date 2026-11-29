@@ -21,13 +21,69 @@ execute:
 
 # Introduction
 
+The Monte Carlo method is used to estimate unknown quantities by running multiple simulations and averaging the results. This is a better alternative to trying to solve difficult equations directly. We specifically focus on Markov chain Monte Carlo (MCMC), which is a specific kind of Monte Carlo method. Specifically, this method takes samples from probability distributions and is used when direct sampling is too difficult.
+
+MCMC is mainly used in Bayesian inference to estimate the updated distribution of the parameters, also known as the "posterior distribution." These posterior distributions are difficult to compute, and MCMC avoids this problem by building a Markov chain. A Markov chain is simply a process of moving through possible values one step at a time, where each step depends on the current state. This chain is designed to spend more time in regions with higher probability. After enough steps, the Markov chain behaves like samples from the target distribution.
+
+Markov chain Monte Carlo is used because:
+
+* Many posterior distributions have no exact answer written as a formula. MCMC instead generates a sample and approximates the posterior distributions.
+
+* Estimates converge to the true values as the number of samples increases.
+
+* The samples quantify uncertainty with no extra calculations. This is because you get multiple possible answers instead of one. The spread of those answers is the uncertainty.
+
+
+Hamiltonian Monte Carlo (HMC) is a type of MCMC method that uses the gradient of the log posterior to make better, longer jumps through the parameter space instead of randomly walking around like simpler MCMC methods. How HMC works is that it simulates a physical trajectory using Hamiltonian dynamics, then accepts or rejects that suggestion just like other MCMC methods. 
+
+A random walk MCMC method suggests a new value near the current one without knowing which direction is more probable. Some drawbacks are that it wanders slowly, rejecting many suggestions. HMC fixes this by using the slope of the log posterior at that point (gradient). This slope tells the sampler which direction leads to a higher probability, so the suggestions are accepted more often.
+
+
 # Monte Carlo & MCMC Workflow
 
-Provide definitions and add Images/Visuals to explain MCMC.
+1. Define the quantity to estimate: 
+  - Decide what number is actually wanted. This could be a probability, an area, or a range of outcomes. Simulation is needed when that number can't be written as a formula.
+  
+2. Specify the model for the uncertain inputs.
+  - Any quantity in the model that isn't fixed gets a probability distribution.
+  
+3. Generate random samples:
+  - Draw values from the uncertain inputs from the distributions. Repeat this process a large amount of times for better accuracy.
+  
+4. Evaluate on each scenario:
+  - To answer the questions you ask in units you care about, you need to apply the rule or function you're interested in to every sample. An example of this is transformations like the natural exponential function.
 
-# Hamiltonian Monte Carlo (HMC)
+5. Average and summarize:
+  - Average the evaluations to get the target quantity.
+  
+MCMC comes in the third step. Stage 3 assumes that samples can be drawn from the distribution we are interested in, but in Bayesian inference they can't. The distribution we want is the posterior distribution (the updated distribution of the parameters), but Bayes' theorem gives the posterior as a fraction, where the denominator is difficult to calculate for complex models. $$\frac {P(data \mid \theta)*P(\theta)} {\int P(data \mid \theta)*P(\theta) d\theta}$$ This is where MCMC steps in. A Markov chain allows us to approximate the desired posterior distribution. Specifically, MCMC does not compute the denominator, instead it compares the posterior at two points. $$\frac {P(data \mid \theta_1)*P(\theta_1)} {P(data \mid \theta_2)*P(\theta_2)}$$
 
--   Add necessary equations and visuals to describe step-by-step process of HMC
+The chain works by repeating the same rules:
+
+a. Starts at a random initial value even if it is not realistic.
+
+b. A random walk MCMC method suggests a new step near the initial value. One thing to note is the newly suggested step is made without knowing which direction is more probable.
+
+c. Accept or reject:
+Rule 1: Accept the step if $$f(\theta_{i+1}) > f(\theta_i)$$
+Rule 2: Else if $$f(\theta_{i+1}) < f(\theta_i)$$ then, check the ratio $$\frac{f(\theta_{i+1})} {f(\theta_i)}$$ which is a number between 0 and 1. We should accept the step with the probability of the ratio, meaning if we sample a random number between 0 and 1, we accept the step if the random number is less than the ratio. If the random number does not pass, then we reject the new suggested step. If the step is rejected, you move onto the next state with the current step as the newest step.
+
+d. Then step b. is repeated.
+
+![](figures/MCMC image.png)
+
+Because each step depends on the last, consecutive samples are correlated. So the Markov chain has to be checked for signs that it hasn't converged. To check this, we use a trace plot, which shows how each chain moved each step.
+
+# HMC workflow
+
+Looking back at the MCMC workflow, step b. has a problem where the random walk suggests a new value near the current one without knowing which direction is more probable. This makes the chain move slowly and cover less ground when most steps land near low-probability regions that result in rejections. HMC fixes this by using the slope of the log posterior at the current point (the gradient). If the slope points toward higher probability, steps are accepted more often.
+
+Simple interpretation:
+Use the images below as a reference. Imagine the parameters as the position of a particle sliding over the surface. The height of the surface at any given point is $$U(\theta) = -\log(p(\theta \mid y))$$ the negative log posterior. Lower points on the surface have a higher probability so the particle tends to move downward. HMC gives the particle a random push called momentum (p), where it slides for a small fixed number of steps. Because these pushes are random, it creates a sample.
+
+![MCMC Random walk example](figures/Random walk example.png)
+
+![HMC example](figures/HMC example.png)
 
 -   Describe general workflow (from code)
 
