@@ -245,7 +245,7 @@ hmc_model <- brm(
 
 ### Diagnostics
 
-Trace plots show how each of the four brms chains moves across iterations for each parameter. Here, the chains overlap well for the weather slopes (`b_TEMP_z`, `b_DEWP_z`, `b_WSPM_z`) and `sigma`, while `b_Intercept` and `sd_station_Intercept` swing more widely across the three stations.
+Trace plots show how each of the four brms chains moves across iterations for each parameter. Here, the chains overlap well for the weather slopes (`b_TEMP_z`, `b_DEWP_z`, `b_WSPM_z`), `sigma`, and `b_Intercept`. The hierarchical parameter `sd_station_Intercept` seems to have poorer mixing, with the chains lower towards the x-axis and strictly at or above 0. However, this is because standard deviation cannot be negative, and we set prior as the exponential distribution, constraining the standard deviation to be non-negative. Additionally, our model fit showed strong summary statistics, so the behavior shown is not worrying.
 
 ![Trace plots for hierarchical model parameters.](figures/cmdstan_hmc/trace_plots.png){
   fig-align="center" 

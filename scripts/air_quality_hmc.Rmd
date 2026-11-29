@@ -19,23 +19,12 @@ library(posterior)
 library(bayesplot)
 ```
 
-Imputed data preparation
+Read imputed data
 ```{r}
 imp <- read_csv('../data/imputed_data.csv') |> 
   mutate(station = as.factor(station))
-
-# Standardize variables in the imputed dataset
-# This is so our priors are easier to specify for demonstration purposes
-# We log1p-transform PM2.5 reduce right-skewness
-
-imp <- imp |>
-    mutate(
-      PM25_z = as.numeric(scale(log1p(PM2.5))),
-      TEMP_z = as.numeric(scale(TEMP)),
-      DEWP_z = as.numeric(scale(DEWP)),
-      WSPM_z = as.numeric(scale(WSPM))
-    )
 ```
+In the preprocessing script, we added standardized versions of our variables in the imputed dataset. This is so our priors are easier to specify for demonstration purposes. We also log1p-transformed PM2.5 before standardization to reduce right-skewness.
 
 ```{r}
 # Original PM2.5
@@ -88,8 +77,8 @@ hmc_model <- brm(
 )
 
 # All 4 chains finished successfully.
-# Mean chain execution time: 307.2 seconds.
-# Total execution time: 335.2 seconds.
+# Mean chain execution time: 42.1 seconds.
+# Total execution time: 48.3 seconds.
 
 # Hourly data model runtime :(
 # All 4 chains finished successfully.
@@ -121,13 +110,20 @@ hmc_model <- read_rds('../data/models/hmc_model.rds')
 # Examine model summary
 summary(hmc_model)
 ```
-A Bayesian hierarchical regression model was fitted using Hamiltonian Monte Carlo (HMC) to investigate the associations between meteorological variables and daily PM2.5 concentrations across three monitoring stations. The response variable was transformed using $log(1+x)$ and standardization. Station-specific random intercepts were incorporated to model baseline pollution level differences between monitoring locations.
+A Bayesian hierarchical regression model was fitted using Hamiltonian Monte Carlo (HMC) to investigate the associations between meteorological variables and daily PM2.5 concentrations across three monitoring stations. The response variable was transformed using log(1+x) and subsequently standardized. Station-specific random intercepts were incorporated to model baseline pollution level differences between monitoring locations.
 
-The posterior estimates indicated a negative association between temperature and PM2.5 $\beta$ = -0.76, 95% credible interval: [-0.82, -0.71]) and a positive association between dew point and PM2.5 $\beta$ = 0.75, 95% credible interval: [0.69, 0.81]). Wind speed also exhibited a negative association with PM2.5 $\beta$ = -0.24, 95% credible interval: [-0.27, -0.22]).
+The posterior estimates indicated a negative association between temperature and PM2.5 $beta = -0.90$, 95% credible interval: [-0.96, -0.83] and a positive association between dew point and PM2.5 $beta = 0.88$, [0.81, 0.95]. Wind speed also exhibited a negative association with PM2.5 $beta = -0.29$, [-0.32, -0.26]. Since both the response and explanatory variables were standardized, these coefficients represent the expected change in standardized log-PM2.5 associated with a one-standard-deviation increase in each meteorological predictor, holding the other predictors constant.
 
-The estimated standard deviation of the station-specific intercepts was 1.26, suggesting potential differences in baseline pollution levels across monitoring stations. However, its relatively wide credible interval indicates substantial uncertainty in the magnitude of these differences.
+The estimated standard deviation of the station-specific intercepts was 0.25, [0.06, 0.83], suggesting potential differences in baseline pollution levels across monitoring stations. Although the posterior estimate indicates relatively modest variation in station-specific intercepts, its credible interval remains somewhat wide, reflecting uncertainty in the magnitude of these differences.
 
-Although the regression coefficients exhibited relatively well-defined posterior distributions, low bulk effective sampling size in the population-level station intercept and station-level standard deviation was present. Bulk ESS measures MCMC sampling efficiency in the center (bulk) of a posterior distribution, while Tail ESS measures efficiency in the extreme outer edges (tails). Generally bulk is higher than tail. Another issue is in our R-hat values, which measures the convergence of our model estimates between, and within our four markov chains. Chains that mix well and converge to similar distributions have R-hat values = 1. However, the station intercept, WSPM, and intercept standard deviation estimates have values of R > 1. Lastly, 86 divergent transitions after the warmup iterations were identified at the beginning of the summary. A divergent transition signifies that our NUTS algorithm, when simulating a path through a parameter's posterior distribution, departs from the true theoretical trajectory. NUTS simulates by approximating discretely (leapfrog jumps), but differences can occur because the posterior distribution is continuous. This would lead to an incorrect sample or a region that is improperly explored, which NUTS rejects and flags. These divergent transitions can occur within one or multiple markov chains (each chain uses NUTS). Therefore, such convergence diagnostics imply that additional sampling and diagnostic evaluation is necessary.
+The model also exhibited satisfactory sampling and convergence diagnostics. Bulk effective sample size (ESS) measures the efficiency of MCMC sampling in the central region of a posterior distribution, while Tail ESS measures sampling efficiency in its extreme tails, generally the 5% and 95% quantiles. The model achieved bulk ESS values ranging from 859 to 3228 and tail ESS values ranging from 821 to 2470 across the estimated parameters, indicating adequate effective sampling for posterior inference. Additionally, all R-hat values were approximately 1.00. R-hat measures convergence by comparing within-chain and between-chain variation across the four Markov chains. R-hat = 1 indicate that the chains have converged to similar posterior distributions and exhibit satisfactory mixing. Values of R-hat > 1.01 should be investigated. Collectively, these diagnostics suggest that the HMC algorithm successfully sampled the posterior distributions without the convergence concerns observed in the earlier model.
+
+```{r}
+np <- nuts_params(hmc_model)
+sum(subset(np, Parameter == "divergent__")$Value)
+```
+
+Lastly, our model experienced 14 divergent transitions. A divergent transition signifies that our NUTS algorithm, when simulating a path through a parameter's posterior distribution, departs from the true theoretical trajectory. NUTS simulates by approximating discretely (leapfrog jumps), but differences can occur because the posterior distribution is continuous. This would lead to an incorrect sample or a region that is improperly explored, which NUTS rejects and flags. These divergent transitions can occur within one or multiple markov chains (each chain uses NUTS). Therefore, we will conduct convergence diagnostics and check the posterior distributions of our hierarchical model in the diagnostics rmd.
 
 Useful references from mc-stan (created CmdStanR, brms, bayesplot, posterior):
 

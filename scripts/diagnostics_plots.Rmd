@@ -30,22 +30,15 @@ save_plot <- function(plot, filename, width = 9, height = 6) {
   )
 }
 
+# Load our hierarchical model
 hmc_model <- read_rds('../data/models/hmc_model.rds')
 
+# Read imputed dataset
 imp <- read_csv('../data/imputed_data.csv') |> 
   mutate(station = as.factor(station))
 
-# Standardize variables in the imputed dataset
-# This is so our priors are easier to specify for demonstration purposes
-# We log1p-transform PM2.5 reduce right-skewness
-
-imp <- imp |>
-    mutate(
-      PM25_z = as.numeric(scale(log1p(PM2.5))),
-      TEMP_z = as.numeric(scale(TEMP)),
-      DEWP_z = as.numeric(scale(DEWP)),
-      WSPM_z = as.numeric(scale(WSPM))
-    )
+# Extract posterior draws
+draws <- as_draws_array(hmc_model)
 ```
 
 
@@ -55,9 +48,6 @@ These functions help identify how well our HMC markov chains explored the poster
 
 Get Rhat and effective sample size
 ```{r}
-# Extract posterior draws
-draws <- as_draws_array(hmc_model)
-
 # Calculate convergence statistics
 convergence <- summarise_draws(
   draws,
@@ -264,6 +254,8 @@ save_plot(
 These test how well our fitted model represents the observed data, by comparing/overlaying the observed to simulated datasets, which is drawn from our HMC estimated posterior distributions.
 
 Posterior predictive check of target population parameter PM2.5
+
+Method 1, using density overlay with posterior_predict()
 ```{r}
 # Simulate replicated datasets from the model and compare them with the observed data.
 
@@ -287,7 +279,27 @@ p_ppc <- ppc_dens_overlay(
   ) +
   theme_minimal()
 
-save_plot(p_ppc, "posterior_predictive.png")
+save_plot(p_ppc, "1posterior_predictive.png")
+```
+
+Method 2, using pp_check()
+```{r}
+# Simulate replicated datasets from the fitted model
+set.seed(123)
+
+p_ppc <- pp_check(
+  hmc_model,
+  type = "dens_overlay",
+  ndraws = 200
+) +
+  labs(
+    title = "Posterior Predictive Check",
+    x = "Standardized log-PM2.5",
+    y = "Density"
+  ) +
+  theme_minimal()
+
+save_plot(p_ppc, "2posterior_predictive.png")
 ```
 
 PPC by station

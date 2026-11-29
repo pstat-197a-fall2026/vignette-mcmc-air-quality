@@ -126,6 +126,18 @@ complete_imp <- complete_imp |>
     .groups = "drop"
   )
 
+
+# Standardize variables in the imputed dataset for our hierarchical model
+# This is so our priors are easier to specify for demonstration purposes
+# We log1p-transform PM2.5 reduce right-skewness
+
+complete_imp <- complete_imp |>
+    mutate(
+      PM25_z = as.numeric(scale(log1p(PM2.5))),
+      TEMP_z = as.numeric(scale(TEMP)),
+      DEWP_z = as.numeric(scale(DEWP)),
+      WSPM_z = as.numeric(scale(WSPM))
+    )
 # Save as a single csv file
 write_csv(complete_imp, file = '../data/imputed_data.csv')
 ```
