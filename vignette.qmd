@@ -1,5 +1,5 @@
 ---
-title: "vignette.qmd"
+title: "Hamiltonian Monte Carlo Applications with Air Quality Data"
 author: "James Liang, Jocelyn Lee, Christian Solares, Erika Nares, Runxin Shen"
 date: today
 format:
@@ -8,6 +8,7 @@ format:
     toc: true
     code-fold: true
     number-sections: true
+    embed-resources: true
   pdf:
     toc: true
     number-sections: true
