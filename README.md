@@ -72,7 +72,8 @@ This vignette introduces Hamiltonian Monte Carlo (HMC), an extension of Markov c
 └── README.md
 ```
 
-*Key Files*
+Key Files
+
 `data/air_daily.csv`: Daily station dataset with `log_pm25` and standardized weather predictors used for the OLS and hand-coded HMC model.
 
 `02_ols_vs_hmc.R`: Fits pooled and station-dummy OLS baselines and runs the hand-coded HMC sampler, diagnostics, OLS comparisons, and posterior predictive checks.
