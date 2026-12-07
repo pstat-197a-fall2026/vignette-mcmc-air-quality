@@ -17,6 +17,7 @@ This vignette introduces Hamiltonian Monte Carlo (HMC), an extension of Markov c
 
 *Repository Contents*
 
+```Repository Contents
 ├── LICENSE
 ├── README.md
 ├── data
@@ -63,11 +64,13 @@ This vignette introduces Hamiltonian Monte Carlo (HMC), an extension of Markov c
 ├── vignette.qmd
 ├── vignette_application.html
 ├── vignette_application.qmd
-└── vignette_application_files
-    └── libs
-        ├── bootstrap
-        ├── clipboard
-        └── quarto-html
+├── vignette_application_files
+│   └── libs
+│       ├── bootstrap
+│       ├── clipboard
+│       └── quarto-html
+└── README.md
+```
 
 Key Files
 `data/air_daily.csv`: Daily station dataset with `log_pm25` and standardized weather predictors used for the OLS and hand-coded HMC model.
