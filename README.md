@@ -1,23 +1,24 @@
-# vignette-mcmc-air-quality
+# Vignette-mcmc-air-quality
 
 Vignette on implementing Hamiltonian Monte Carlo simulation methods for Air Quality Data; created as a class project for PSTAT197A in Fall 2026.
 
 ---
-*Contributors*
+## Contributors
 - James Liang
 - Jocelyn Lee
 - Christian Solares
 - Erika Nares
 - Runxin Shen
 
-*Vignette Abstract* 
+## Vignette Abstract 
 
-This vignette introduces Hamiltonian Monte Carlo (HMC), an extension of Markov chain Monte Carlo (MCMC), for sampling and estimating complex probability distributions. We compare two approaches: first writing a hand-coded HMC sampler alongside ordinary least squares (OLS) baselines, and then fitting a Bayesian hierarchical model with brms with STAN, which runs the No-U-Turn Sampler (NUTS). Applying both workflows to the Beijing Multi-Site Air Quality Data from the UCI Machine Learning Repository, we examine station baselines and regression slopes and compare estimates across models, finding consistent and sensible results.
+This vignette introduces Hamiltonian Monte Carlo (HMC), an extension of Markov chain Monte Carlo (MCMC), for sampling and estimating complex probability distributions. We compare two approaches: first writing a hand-coded HMC sampler alongside ordinary least squares (OLS) baselines, and then fitting a Bayesian hierarchical model with brms with Stan, which runs the No-U-Turn Sampler (NUTS). Applying both workflows to the Beijing Multi-Site Air Quality Data from the UCI Machine Learning Repository across three stations (Tiantan, Wanshouxigong, and Wanliu), we examine station baselines and regression slopes and examine results from two related HMC workflows. Our results show that both methods utilizing HMC work well as we get estimates consistent with OLS while capturing full posterior uncertainty and achieving a strong posterior predictive fit.
 
 
-*Repository Contents*
+## Repository Contents
 
-```Repository Contents
+```text
+├── .gitignore
 ├── LICENSE
 ├── README.md
 ├── data
@@ -61,18 +62,18 @@ This vignette introduces Hamiltonian Monte Carlo (HMC), an extension of Markov c
 │   └── preprocessing.Rmd
 ├── vignette-mcmc-air-quality.Rproj
 ├── vignette.html
-├── vignette.qmd
-├── vignette_application.html
-├── vignette_application.qmd
-├── vignette_application_files
-│   └── libs
-│       ├── bootstrap
-│       ├── clipboard
-│       └── quarto-html
-└── README.md
+└── vignette.qmd
 ```
 
-Key Files
+## Reproducing the Results
+
+Open `vignette-mcmc-air-quality.Rproj` in RStudio.
+
+- Run `scripts/01_preprocess.R` and `scripts/02_ols_vs_hmc.R` from the repository root.
+- Knit `preprocessing.Rmd`, `air_quality_hmc.Rmd`, and `diagnostics_plots.Rmd` from inside the `scripts/` directory.
+- Render `vignette.qmd` from the repository root.
+
+## Key Files
 
 `data/air_daily.csv`: Daily station dataset with `log_pm25` and standardized weather predictors used for the OLS and hand-coded HMC model.
 
@@ -85,7 +86,7 @@ Key Files
 `diagnostics_plots.Rmd`: Computes convergence statistics and generates trace, density overlay, parameter posterior, station baseline, and posterior predictive check plots.
 
 
-*Useful links and References*
+## Useful links and References
 
 1. M. Betancourt, “A Conceptual Introduction to Hamiltonian Monte Carlo,” arXiv.org. Accessed: Dec. 01, 2026. [Online]. Available: https://arxiv.org/abs/1701.02434v2. Review paper that explains the conceptual foundations of HMC and NUTS. Explains intuition, behavior, and mechanics for optimal implementation.
 2. “pstat197/vignette-montecarlo: Intro to Monte Carlo methods with examples, code, and visualizations.” Accessed: Dec. 01, 2026. [Online]. Available: https://github.com/pstat197/vignette-montecarlo. Past cohort's introductory vignette on Monte Carlo and MCMC Gibbs sampling method.

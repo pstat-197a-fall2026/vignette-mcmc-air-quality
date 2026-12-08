@@ -7,7 +7,7 @@
 #          data/scaling.csv     (means/SDs used to standardize predictors)
 ###############################################################################
 
-data_dir <- ".../vignette-mcmc-air-quality/data"
+data_dir <- "data"
 files <- list.files(data_dir, pattern = "PRSA_Data_.*\\.csv$", full.names = TRUE)
 stopifnot(length(files) == 3)
 
@@ -21,7 +21,7 @@ cat("Raw rows:", nrow(raw), "\n")
 raw <- raw[, c("station", "year", "month", "day", "hour",
                "PM2.5", "WSPM", "RAIN", "PRES")]
 
-# James I do not know if you want to impute but then we could change this line 
+
 # # ---- Step 3: check missing values ------------------------------------------
 # cat("\nMissing values per column:\n")
 # print(colSums(is.na(raw)))
