@@ -349,6 +349,7 @@ Monte Carlo methods approximate unknown probability distributions through random
 
 -   Compared the OLS point estimates against the posterior distributions from our hand-coded HMC sampler
 
--   Used the `brms` package to fit the same hierarchical model and obtain posterior estimates automatically
+-   Used the brms package to fit a related hierarchical model with a different
+preprocessing workflow and predictor set.
 
 Because HMC was originally developed to simulate complex systems in physics, it excels when models contain a large number of correlated variables. It has become a core tool in Bayesian statistics, and is relevant in many other fields like epidemiology and economics.
