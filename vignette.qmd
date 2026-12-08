@@ -230,6 +230,99 @@ hmc_model <- brm(
 )
 ```
 
+### Model Fit Summary Statistics
+
+After running the model and saving it, we can call `summary(hmc_model)` to view the statistics of our model parameters and convergence diagnostics. For readability, a table of the values are provided below.
+
+```{r}
+#| echo: false
+#| label: tbl-posterior-summary
+#| tbl-cap: "Posterior parameter summaries and HMC convergence diagnostics"
+
+library(tidyverse)
+library(knitr)
+library(kableExtra)
+library(brms)
+
+hmc_model <- readRDS("data/models/hmc_model.rds")
+model_summary <- summary(hmc_model)
+
+posterior_summary <- bind_rows(
+
+  # Population-level parameters
+  as.data.frame(model_summary$fixed) |>
+    rownames_to_column("Parameter") |>
+    mutate(
+      Level = "Population",
+      Prior = "Normal(0, 1)"
+    ),
+
+  # Group-level hyperparameters
+  as.data.frame(model_summary$random$station) |>
+    rownames_to_column("Parameter") |>
+    mutate(
+      Level = "Group",
+      Prior = "Exponential(1)"
+    ),
+
+  # Residual standard deviation
+  as.data.frame(model_summary$spec_pars) |>
+    rownames_to_column("Parameter") |>
+    mutate(
+      Level = "Residual",
+      Prior = "Exponential(1)"
+    )
+
+) |>
+  select(Level, Parameter, Prior, everything())
+
+posterior_table <- posterior_summary |>
+  select(-Level) |>
+  kable(
+    digits = 3,
+    row.names = FALSE,
+    booktabs = TRUE,
+    align = c("l", "l", rep("r", 7)),
+    col.names = c(
+      "Parameter",
+      "Prior",
+      "Mean",
+      "SD",
+      "Lower 95%",
+      "Upper 95%",
+      "Rhat",
+      "Bulk ESS",
+      "Tail ESS"
+    )
+  ) |>
+  pack_rows("Population-level parameters", 1, 4) |>
+  pack_rows("Group-level hyperparameters", 5, 5) |>
+  pack_rows("Residual parameters", 6, 6)
+
+if (knitr::is_latex_output()) {
+  posterior_table |>
+    kable_styling(
+      latex_options = c("striped", "hold_position", "scale_down"),
+      full_width = FALSE,
+      position = "center"
+    )
+} else {
+  posterior_table |>
+    kable_styling(
+      bootstrap_options = c("striped", "hover", "condensed"),
+      full_width = FALSE,
+      position = "center"
+    )
+}
+```
+Since we obtain the posterior distribution for each parameter, our parameter estimates are the mean of their respective posterior distributions, and we use the posterior distribution standard deviations. For interpretation, remember that the log-transformed PM2.5 response and explanatory variables are standardized, so the regression coefficients represent the expected change in standardized log-PM2.5 associated with a one-standard-deviation increase in each predictor, holding the other predictors and station effects constant.
+
+Our population intercept is approximately zero, which is sensible given our standardization preprocessing. All three weather coefficients show a convincing effect under 95% credible intervals that exclude zero. Standardized wind speed `WSPM_z` and temperature `TEMP_z` are negatively associated, while dew point `DEWP_z` is positively associated with higher PM2.5 concentrations. Our group-level hyperparameter `sd(Intercept)` is the station-level intercept standard deviation (0.248), which quantifies the variability in baseline pollution levels across stations. Its relatively wide 95% credible interval [0.064, 0.826] indicates substantial uncertainty in the magnitude of between-station variability, which is reasonable given that only three stations are included in the model. The residual standard deviation, $\sigma=0.803$, represents the remaining variability in standardized log-PM2.5 after accounting for the explanatory variables and station-specific intercepts.
+
+The last three columns show our convergence/sampling diagnostics. All R-hat values were approximately 1.00. R-hat measures convergence by comparing within-chain and between-chain variation across the four Markov chains. R-hat = 1 indicate that the chains have converged to similar posterior distributions and exhibit satisfactory mixing. Values of R-hat > 1.01 should be investigated. Bulk effective sample size (ESS) measures the efficiency of MCMC sampling in the central region of a posterior distribution, while Tail ESS measures sampling efficiency in its extreme tails, generally the 5% and 95% quantiles. The model achieved bulk ESS values ranging from 859 to 3228 and tail ESS values ranging from 821 to 2470 across the estimated parameters, which is adequate effective sampling for posterior inference. In Stan workflows, generally ESS values higher than 400 (100 per Markov chain) is good, but 1000 may be preferred for stabler estimates. 
+
+Note that calling `summary()` on the model may give a warning of divergent transitions that occurred. A divergent transition signifies that our NUTS algorithm, when simulating a path through a parameter's posterior distribution, departs from the true theoretical trajectory. NUTS simulates by approximating discretely (leapfrog jumps), but differences can occur because the posterior distribution is continuous. This would lead to an incorrect sample or a region that is improperly explored, which NUTS rejects and flags. These divergent transitions can occur within one or multiple markov chains (each chain uses NUTS). Our model experienced 14 divergent transitions. Any divergent transition > 0 should be checked. Regardless, investigating convergence diagnostics is highly essential-the same as checking traditional model diagnostics. This ensures our target distribution is properly captured, and that our estimates come from stable chains and well-converged posterior distributions.
+
 ### Diagnostics
 
 Trace plots show how each of the four brms chains moves across iterations for each parameter. Here, the chains overlap well for the weather slopes (`b_TEMP_z`, `b_DEWP_z`, `b_WSPM_z`), `sigma`, and `b_Intercept`. The hierarchical parameter `sd_station_Intercept` seems to have poorer mixing, with the chains lower towards the x-axis and strictly at or above 0. However, this is because standard deviation cannot be negative, and we set prior as the exponential distribution, constraining the standard deviation to be non-negative. Additionally, our model fit showed strong summary statistics, so the behavior shown is not worrying.
