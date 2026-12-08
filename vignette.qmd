@@ -76,11 +76,13 @@ d.  Then step b. is repeated.
 
 ![](figures/MCMC%20image.png)
 
-Because each step depends on the last, consecutive samples are correlated. So the Markov chain has to be checked for signs that it hasn't converged. To check this, we use a trace plot, which shows how each chain moved each step.
+Because each step depends on the last, consecutive samples are correlated. So the Markov chain has to be checked for signs that it hasn't converged. To check this, we use a trace plot, which shows how each chain moved each step. 
+
+Lastly, recall in step a that MCMC chains may start at arbitrary, low-probability initial values that are not within high-density regions of the target distribution. For these early draws/samples, they may not reflect the target distribution we want, leading to potential bias in finite samples. Therefore, a neat procedure to avoid this issue is to simply discard the first k initial steps. Then we can retain the latter steps that ideally have explored high-density regions and have settled into the target stationary distribution. The k initial steps that we remove are called the discarded, warm up, or burn-in draws. We will apply this procedure in our air quality example later.
 
 # HMC workflow
 
-Looking back at the MCMC workflow, step b. has a problem where the random walk suggests a new value near the current one without knowing which direction is more probable. This makes the chain move slowly and cover less ground when most steps land near low-probability regions that result in rejections. HMC fixes this by using the slope of the log posterior at the current point (the gradient). If the slope points toward higher probability, steps are accepted more often.
+Looking back at the MCMC workflow, step b. has a problem where the random walk suggests a new value near the current one without knowing which direction is more probable. This makes the chain move slowly and cover less ground when most steps land near low-probability regions that result in rejections. HMC fixes this by using the slope of the log posterior at the current point (the gradient). If the slope points toward higher probability, steps are accepted more often. Therefore the main difference from random-walk proposal methods is that HMC generates proposal steps that are guided by the log gradient of the target density/distribution. Note that HMC still makes discrete proposal steps as traditional MCMC. This is because the exact continuous trajectory usually cannot be solved, so it takes discrete steps by leapfrog integration.
 
 Simple interpretation: Use the images below as a reference. Imagine the parameters as the position of a particle sliding over the surface. The height of the surface at any given point is $$U(\theta) = -\log(p(\theta \mid y))$$ the negative log posterior. Lower points on the surface have a higher probability so the particle tends to move downward. HMC gives the particle a random push called momentum (p), where it slides for a small fixed number of steps. Because these pushes are random, it creates a sample.
 
