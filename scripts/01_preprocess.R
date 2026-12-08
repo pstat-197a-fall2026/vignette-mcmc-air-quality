@@ -21,7 +21,7 @@ cat("Raw rows:", nrow(raw), "\n")
 raw <- raw[, c("station", "year", "month", "day", "hour",
                "PM2.5", "WSPM", "RAIN", "PRES")]
 
-# James I do not know if you want to impute but then we could change this line 
+
 # # ---- Step 3: check missing values ------------------------------------------
 # cat("\nMissing values per column:\n")
 # print(colSums(is.na(raw)))
