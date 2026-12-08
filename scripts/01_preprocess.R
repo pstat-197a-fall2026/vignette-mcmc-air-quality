@@ -7,7 +7,7 @@
 #          data/scaling.csv     (means/SDs used to standardize predictors)
 ###############################################################################
 
-data_dir <- ".../vignette-mcmc-air-quality/data"
+data_dir <- "data"
 files <- list.files(data_dir, pattern = "PRSA_Data_.*\\.csv$", full.names = TRUE)
 stopifnot(length(files) == 3)
 
